@@ -191,7 +191,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>(
 const mk=(id,b,n,c,p,q,d,img)=>{const off=[0,0,10,15,20,25][id*7%6];return{id,b,n,c,p:+p,q,d,img,pr:id*5%7!=0,off,was:off?Math.round(p/(1-off/100))-.01:0,r:(3.9+(id*7%11)/10).toFixed(1),rv:120+id*2371%14000,bt:[3,5,8,12,20][id%5]}};
 let P=[];
 /* Catalog lives in products.json (edit that file, not this one). Cached in the browser so it also works offline. */
-async function loadCatalog(){let j=null;try{const r=await fetch('products.json?v='+Math.floor(Date.now()/36e5),{cache:'no-cache'});if(r.ok){j=await r.json();put('oacat',j)}}catch(e){}
+async function loadCatalog(){let j=null;try{const r=await fetch('products.json?v='+Math.floor(Date.now()/36e5),{cache:'no-cache'});if(r.ok){j=await r.json()}}catch(e){}
  if(!j){/* offline or opened from the desktop (file://): use the saved copy or the full embedded 880-product catalogue, whichever has more products */
   let em=null;try{em=JSON.parse($('#pmdata').textContent)}catch(e){}const ca=load('oacat',null);j=(ca&&(!em||ca.products.length>em.products.length))?ca:em}
  if(!j||!j.products?.length){$('#main').innerHTML=`<div class="pnl"><h2>${T('Catalog not found')}</h2>${T('Put <b>products.json</b> next to index.html.')}</div>`;return false}
@@ -201,8 +201,8 @@ async function loadCatalog(){let j=null;try{const r=await fetch('products.json?v
  return true}
 /* Persistencia: localStorage + copia de respaldo en window.name (sobrevive a recargas aunque el navegador/iframe bloquee el almacenamiento) */
 const WN=(()=>{try{const o=JSON.parse(window.name);return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return{}}})(),MIRROR={ku1:1,'oa-lang':1};
-const load=(k,d)=>{let r=null;try{r=localStorage.getItem(k)}catch(e){}if(r==null&&MIRROR[k]&&WN[k]!=null)r=WN[k];try{return JSON.parse(r)||d}catch(e){return d}},
-put=(k,v)=>{const s=JSON.stringify(v);if(MIRROR[k]){WN[k]=s;try{window.name=JSON.stringify(WN)}catch(e){}}
+const load=(k,d)=>{let r=null;try{r=localStorage.getItem(k)}catch(e){}if(r==null&&MIRROR[k]&&WN[k]!=null)r=WN[k];try{return JSON.parse(r)||d}catch(e){return d}};
+let put=(k,v)=>{const s=JSON.stringify(v);if(MIRROR[k]){WN[k]=s;try{window.name=JSON.stringify(WN)}catch(e){}}
  try{localStorage.setItem(k,s)}catch(e){try{['oaimg','oachat','oacat'].forEach(x=>{if(x!=k)localStorage.removeItem(x)});localStorage.setItem(k,s)}catch(e2){}}};
 addEventListener('pagehide',()=>{try{put('oa1',S)}catch(e){}});
 const now=Date.now(),day=864e5;
@@ -453,5 +453,51 @@ function deco(){document.querySelectorAll('.pc:not([data-l])').forEach(c=>{c.dat
 function tick(){const s=Date.now()/1000|0;document.querySelectorAll('.fb2 i').forEach(e=>e.style.width=(60-(s+ +e.dataset.o)%60)/.6+'%');document.querySelectorAll('.vw').forEach(e=>e.textContent=((+e.dataset.v||14.8)+rnd(5)/10).toFixed(1)+'K');const k=$('#clk');if(k){if(Date.now()>=END)swap();k.textContent='00:'+String(Math.max(0,Math.ceil((END-Date.now())/1000))).padStart(2,'0')}}
 document.body.insertAdjacentHTML('beforeend','<div id="flash"></div>');new MutationObserver(deco).observe($('#main'),{childList:true});setInterval(tick,1000);setInterval(say,1700);
 applyStatic();
-loadCatalog().then(ok=>{if(ok){fixOrders();go('shop');openShared()}});
-</script></body></html>
+addEventListener('DOMContentLoaded',()=>loadCatalog().then(ok=>{if(ok){fixOrders();go('shop');openShared()}}));
+</script><style>#hx{display:flex;gap:6px;flex-wrap:wrap;position:relative}#hx button,.hxs span{background:#ffffff14;border:1px solid var(--pink,#f3a);border-radius:10px;color:#fff;font:12px/1.2 inherit;padding:5px 9px;text-align:left;cursor:pointer}#hx b{display:block;font-size:13px}
+#hxd{display:none;position:absolute;top:100%;left:0;margin-top:6px;background:#fff;color:#111;border-radius:10px;box-shadow:0 8px 30px #0006;padding:10px 14px;width:min(290px,88vw);max-height:60vh;overflow:auto;z-index:50;font-size:13px}#hxd.on{display:block}#hxd div,.hxr div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.hxs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.hxs span{background:var(--nav,#222);cursor:default}.hxday{margin:20px 0 6px;font-weight:700}.hxday,.hxs+small{color:#57e6ff}@media(max-width:700px){header #hx{gap:4px;width:100%;flex-wrap:nowrap}header #hx button{flex:1;min-width:0;padding:3px 5px;font-size:10px}header #hx b{font-size:11px}}
+.hxr{font-size:13px;max-width:520px;margin:8px 0;border-top:1px dashed #bbb;padding-top:6px}</style>
+<script>
+(()=>{const SAMPLE=['114-4021877-0420','114-9930214-9913'],es=()=>LANG=='es',L=(a,b)=>es()?b:a;
+let t0=Date.now();try{t0=+sessionStorage.getItem('oa-t0')||t0;sessionStorage.setItem('oa-t0',t0)}catch(e){}
+let ERR='',ready=false,lastCart=JSON.stringify(S.cart);
+const real=()=>S.orders.filter(o=>!SAMPLE.includes(o.id)),sum=a=>a.reduce((s,o)=>s+o.tot,0);
+const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('onair-db',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const idb=async v=>{const d=await db();return new Promise((ok,no)=>{const x=d.transaction('s',v?'readwrite':'readonly'),s=x.objectStore('s'),q=v?s.put(v,'oa1'):s.get('oa1');x.oncomplete=()=>{d.close();ok(q.result)};x.onerror=x.onabort=()=>{d.close();no(x.error)}})};
+/* names and paid prices travel with the data, so a reordered catalog cannot swap items */
+function stamp(){S.orders.forEach(o=>{if(!o.ln)o.ln=o.items.map(([i,q])=>{const p=find(i);return p?[p.n,p.b,p.p,+q]:null}).filter(Boolean)});S.cn=Object.entries(S.cart).map(([i,q])=>{const p=find(i);return p?[p.n,q]:null}).filter(Boolean)}
+function remap(){const by=n=>ALL().find(p=>p.n===n);S.orders.forEach(o=>{if(o.ln)o.items=o.ln.map(([n,b,pr,q])=>{const p=by(n);return[p?p.id:-1,q]})});if(S.cn){const c={};S.cn.forEach(([n,q])=>{const p=by(n);if(p)c[p.id]=q});S.cart=c;lastCart=JSON.stringify(c)}}
+function merge(x){if(!x||!x.orders)return;const m=new Map(S.orders.map(o=>[o.id,o]));x.orders.forEach(o=>{if(!m.has(o.id))m.set(o.id,o)});S.orders=[...m.values()].sort((a,b)=>b.t-a.t);
+ if((x.cts||0)>(S.cts||0)){S.cts=x.cts;S.cn=x.cn;S.coupon=x.coupon;S.extra=x.extra||S.extra}remap()}
+const base=put;
+put=(k,v)=>{if(k!=='oa1')return base(k,v);if(!ready)return;
+ if(JSON.stringify(S.cart)!==lastCart){S.cts=Date.now();lastCart=JSON.stringify(S.cart)}
+ stamp();merge(load('oa1',null));
+ const s=JSON.stringify(S);let small='';WN.oa1=s;try{window.name=JSON.stringify(WN)}catch(e){}
+ try{localStorage.setItem('oa1',s)}catch(e){try{['oaimg','oachat','oacat'].forEach(x=>localStorage.removeItem(x));localStorage.setItem('oa1',s)}catch(e2){small=e2.name}}
+ idb(JSON.parse(s)).then(()=>ERR='',e=>ERR=small?small+' / '+(e&&e.name):'')};
+addEventListener('storage',e=>{if(e.key==='oa1'&&ready){merge(load('oa1',null));paint()}});
+const status=()=>ERR?'⚠ '+ERR:'✓ '+L('Saved on this device','Guardado en este dispositivo');
+const day=t=>new Date(t).toLocaleDateString(LOC(),{year:'numeric',month:'short',day:'numeric'});
+const days=()=>{const m=new Map();[...real()].sort((a,b)=>a.t-b.t).forEach(o=>m.set(day(o.t),(m.get(day(o.t))||0)+o.tot));let acc=0;return[...m].map(([d,v])=>[d,v,acc+=v]).reverse()};
+const stats=()=>[[L('This session','Esta sesión'),money(sum(real().filter(o=>o.t>=t0)))],[L('Total spent','Total gastado')+' ▾',money(sum(real()))],[L('Orders','Pedidos'),real().length],[L('Not ordered','Sin pedir'),money(Object.keys(S.cart).length&&Object.keys(S.cart).every(find)?calc().tot:0)]];
+const ret=document.querySelector('header [data-t="Returns"]').parentElement;ret.setAttribute('onclick',"go('orders')");
+const bar=document.createElement('div');bar.id='hx';bar.innerHTML=[0,1,2,3].map(i=>`<button type="button"></button>`).join('')+'<div id="hxd"></div>';ret.after(bar);
+const B=bar.querySelectorAll('button'),dd=bar.querySelector('#hxd');
+function paint(){stats().forEach(([a,v],i)=>{const h=`${a}<b>${v}</b>`;if(B[i].innerHTML!==h)B[i].innerHTML=h});if(dd.classList.contains('on'))dd.innerHTML=(days().map(([d,v])=>`<div><span>${d}</span><b>${money(v)}</b></div>`).join('')||L('No orders yet','Aún no hay pedidos'))+`<hr><small>${status()}</small>`}
+B[0].onclick=B[2].onclick=()=>go('orders');B[3].onclick=()=>go('cart');B[1].onclick=e=>{e.stopPropagation();dd.classList.toggle('on');paint()};
+document.addEventListener('click',e=>{if(!bar.contains(e.target))dd.classList.remove('on')});setInterval(()=>{if(ready)paint()},800);
+const draw=orders;
+orders=function(){draw();const cards=[...document.querySelectorAll('#main .ord')],D=new Map(days().map(x=>[x[0],x]));let prev='';
+ cards.forEach((el,i)=>{const o=S.orders[i],smp=SAMPLE.includes(o.id),d=smp?L('Sample orders (not counted)','Pedidos de ejemplo (no cuentan)'):day(o.t);
+  if(d!==prev){const x=D.get(d);el.insertAdjacentHTML('beforebegin',`<div class="hxday">${d}${x&&!smp?` · ${L('day total','total del día')} ${money(x[1])} · ${L('accumulated','acumulado')} ${money(x[2])}`:''}</div>`);prev=d}
+  const r=o.rc,row=(a,b)=>`<div><span>${a}</span><span>${b}</span></div>`;
+  el.querySelector('.b').insertAdjacentHTML('beforeend',`<div class="hxr">${(o.ln||[]).map(([n,b,p,q])=>row(`${esc(b)} ${esc(n)}<br>${money(p)} × ${q}`,money(p*q))).join('')}${r?row('Subtotal',money(r.sub))+row(L('Coupon discount','Descuento cupón'),'-'+money(r.disc))+row(L('Shipping','Envío'),money(r.ship))+row(L('Tax','Impuestos'),money(r.tax)):''}${row('<b>Total</b>','<b>'+money(o.tot)+'</b>')}</div>`)});
+ document.querySelector('#main h1').insertAdjacentHTML('afterend',`<div class="hxs">${stats().map(([a,v])=>`<span>${a.replace(' ▾','')}<br><b>${v}</b></span>`).join('')}</div><small>${status()}</small>`)};
+const boot=loadCatalog;
+loadCatalog=async()=>{const ok=await boot();if(!ok)return ok;remap();let w=null;try{w=JSON.parse(WN.oa1)}catch(e){}merge(w);
+ try{merge(await Promise.race([idb(),new Promise(r=>setTimeout(r,2000))]))}catch(e){}ready=true;put('oa1',S);upd();return ok};
+})();
+</script>
+</body></html>
